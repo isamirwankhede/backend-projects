@@ -1,25 +1,34 @@
 const shortid = require("shortid");
-
 const URL = require("../model/url");
 
 async function handleGenerateNewShortURL(req, res) {
   const body = req.body;
-  if (!body.url) return res.status(400).json({ error: "url not provided" });
+
+  if (!body.url) {
+    return res.status(400).json({ error: "URL not provided" });
+  }
+
   const shortId = shortid.generate();
-  console.log(shortid);
 
   await URL.create({
-    shortId: shortId,
+    shortId,
     redirectURL: body.url,
     visitHistory: [],
   });
 
-  return res.json({ id: shortId });
+  const allUsers = await URL.find({});
+
+  return res.render("home", {
+    id: shortId,
+    urls: allUsers,
+  });
 }
 
 async function handleGetAnalytics(req, res) {
   const shortId = req.params.shortId;
+
   const result = await URL.findOne({ shortId });
+
   return res.json({
     totalClicks: result.visitHistory.length,
     analytics: result.visitHistory,
@@ -28,5 +37,5 @@ async function handleGetAnalytics(req, res) {
 
 module.exports = {
   handleGenerateNewShortURL,
-  handleGetAnalytics
+  handleGetAnalytics,
 };
